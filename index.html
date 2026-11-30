@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KMP PURCHASE APP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mu:#667;--ac:#c2410c;--bd:#d8dce2;--hd:#fde8d8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--card:#1f242a;--tx:#e8eaed;--mu:#9aa;--ac:#fb923c;--bd:#38404a;--hd:#3a2a1e}}
+:root[data-theme="dark"]{--bg:#15181c;--card:#1f242a;--tx:#e8eaed;--mu:#9aa;--ac:#fb923c;--bd:#38404a;--hd:#3a2a1e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,Arial,sans-serif}
+header{background:var(--ac);color:#fff;padding:12px 14px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header small{font-weight:400;font-size:12px;opacity:.9}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--bd)}
+nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--mu);font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+nav button.on{color:var(--ac);border-color:var(--ac)}
+main{padding:10px;max-width:1200px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+label{font-size:12px;color:var(--mu);display:block}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx);font-size:15px}
+button.b{padding:10px 14px;border:0;border-radius:7px;background:var(--ac);color:#fff;font-weight:600;font-size:14px}
+button.s{background:var(--mu)}button.r{background:#b91c1c}button.sm{padding:5px 9px;font-size:12px;margin:1px}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{border:1px solid var(--bd);padding:5px 7px;text-align:left}th{background:var(--hd);position:sticky;top:0}
+td.n,th.n{text-align:right}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--bd);border-radius:8px;padding:5px 10px;background:var(--bg)}.chip b{display:block;font-size:16px}.chip span{font-size:11px;color:var(--mu)}tfoot td{font-weight:700;background:var(--hd)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}h3{margin:0 0 8px;font-size:15px}
+.msg{font-size:12px;color:var(--mu)}
+</style></head><body>
+<header><span>🏗️ KMP PURCHASE APP</span><small>RMC Plant · Purchase &amp; Stock Register · <span id="sync">connecting…</span></small></header>
+<nav><button id="t0" class="on">Purchase</button><button id="t1">Consumption</button><button id="t2">Daily Stock</button></nav>
+<main>
+<section id="v0">
+<div class="card"><h3 id="ph">New Purchase Entry</h3><div class="g">
+<div><label>Date</label><input type="date" id="pd"></div>
+<div><label>Type of material</label><select id="pm"></select></div>
+<div><label>Unit</label><select id="pu"></select></div>
+<div><label>Supplier's name</label><input id="ps" list="sl"></div>
+<div><label>Slip no.</label><input id="pl"></div>
+<div><label>Truck no.</label><input id="pt" style="text-transform:uppercase"></div>
+<div><label>Quantity</label><input type="number" step="any" inputmode="decimal" id="pq"></div>
+<div><label>Rate</label><input type="number" step="any" inputmode="decimal" id="pr"></div>
+<div><label>Amount</label><input id="pa" readonly></div></div>
+<datalist id="sl"></datalist>
+<div class="row"><button class="b" id="psv">Add Entry</button><button class="b s" id="nm">＋ New material</button><button class="b s" id="pcn" hidden>Cancel Edit</button><span class="msg" id="pmsg"></span></div>
+<div id="nmp" class="g" hidden style="margin-top:8px"><div><label>New material name</label><input id="nmn" placeholder="e.g. WMM"></div><div><label>Unit</label><select id="nmu"></select></div><div style="align-self:end"><button class="b" id="nms">Save material</button></div></div></div>
+<div class="card"><h3>Search / Filter</h3><div class="g">
+<div><label>Item wise</label><select id="fi"></select></div>
+<div><label>Party wise</label><input id="fp" placeholder="supplier name"></div>
+<div><label>Truck no. wise</label><input id="ft" placeholder="truck no."></div>
+<div><label>From date</label><input type="date" id="ff"></div>
+<div><label>To date</label><input type="date" id="fo"></div></div>
+<div class="row"><button class="b s" id="fc">Clear</button><button class="b" id="x1">⬇ Download Excel</button><span class="msg" id="xm"></span></div></div>
+<div class="card"><h3>Total Quantity <span class="msg">(updates with search / filter / new entry)</span></h3><div id="sm"></div></div>
+<div class="card w"><table id="pt1"></table></div>
+</section>
+<section id="v1" hidden>
+<div class="card"><h3 id="ch">New Consumption Entry</h3><div class="g">
+<div><label>Date</label><input type="date" id="cd"></div>
+<div><label>Material</label><select id="cm"></select></div>
+<div><label>Unit</label><select id="cu"></select></div>
+<div><label>Consumption qty</label><input type="number" step="any" inputmode="decimal" id="cq"></div>
+<div><label>Remark</label><input id="cr"></div></div>
+<div class="row"><button class="b" id="csv">Add Consumption</button><button class="b s" id="ccn" hidden>Cancel Edit</button><span class="msg" id="cmsg"></span></div></div>
+<div class="card w"><table id="ct"></table></div>
+</section>
+<section id="v2" hidden>
+<div class="card"><h3>Opening Stock (start of records)</h3><div class="g" id="os"></div></div>
+<div class="card"><div class="row" style="margin:0"><button class="b" id="x2">⬇ Download Excel</button><button class="b s" id="imp" hidden>Import old entries from this device</button><span class="msg">Closing stock = Opening + Addition − Consumption. Next day opening = previous closing.</span></div></div>
+<div class="card w"><h3>Item-wise Closing Stock (total quantity)</h3><table id="it"></table></div>
+<div class="card w"><h3>Day-wise Stock Register</h3><table id="st"></table></div>
+</section>
+</main>
+<script>
+const MATS={"Cement":["kg"],"Metal 30 mm":["cft"],"Metal 20 mm":["cft"],"Metal 10 mm":["cft"],"Dust":["cft"],"Sand":["cft"],"GSB":["cft"],"Others":["nos"]},UNITS=["kg","cft","nos"],OLD={"River Sand":"Sand","Cement PPC":"Cement","Spare Parts (Truck)":"Others"};
+let S={p:[],c:[],o:{}};
+try{const x=JSON.parse(localStorage.getItem('kmp')||'null');if(x)S=x}catch(e){}
+S.p.forEach(x=>{x.mat=OLD[x.mat]||x.mat});S.c.forEach(x=>{x.mat=OLD[x.mat]||x.mat});{const o={};Object.keys(S.o).forEach(k=>{const [m,u]=k.split('|');o[(OLD[m]||m)+'|'+u]=S.o[k]});S.o=o}
+const LOCAL=JSON.parse(JSON.stringify(S));let DB=null;const BASE=Object.keys(MATS);
+try{const c=JSON.parse(localStorage.getItem('kmp_mats')||'{}');Object.keys(c).forEach(k=>{if(!MATS[k])MATS[k]=[c[k]]})}catch(e){}
+const $=id=>document.getElementById(id),today=()=>new Date().toISOString().slice(0,10);
+const save=()=>{try{localStorage.setItem('kmp',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2=n=>(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2});
+const dmy=d=>d.split('-').reverse().join('-');
+const opts=(el,arr,all)=>{el.innerHTML=(all?'<option value="">All items</option>':'')+arr.map(a=>`<option>${esc(a)}</option>`).join('')};
+['pm','cm'].forEach(i=>opts($(i),Object.keys(MATS)));opts($('fi'),Object.keys(MATS),1);
+opts($('pu'),UNITS);opts($('cu'),UNITS);
+const units=(m,u)=>{$(u).value=MATS[$(m).value][0]};
+$('pm').onchange=()=>units('pm','pu');$('cm').onchange=()=>units('cm','cu');units('pm','pu');units('cm','cu');
+$('pd').value=$('cd').value=today();
+['t0','t1','t2'].forEach((t,i)=>$(t).onclick=()=>{[0,1,2].forEach(j=>{$('t'+j).classList.toggle('on',i==j);$('v'+j).hidden=i!=j});if(i==2)buildOs();render()});
+const calc=()=>{$('pa').value=f2((+$('pq').value||0)*(+$('pr').value||0))};
+$('pq').oninput=$('pr').oninput=calc;
+
+function stock(){
+ const m={},keys={};
+ S.p.forEach(p=>{const k=p.mat+'|'+p.unit;(keys[k]??=new Set()).add(p.date)});
+ S.c.forEach(c=>{const k=c.mat+'|'+c.unit;(keys[k]??=new Set()).add(c.date)});
+ const rows=[];
+ Object.keys(keys).forEach(k=>{
+  let run=+S.o[k]||0;const [mat,unit]=k.split('|');
+  [...keys[k]].sort().forEach(d=>{
+   const add=S.p.filter(p=>p.date==d&&p.mat==mat&&p.unit==unit).reduce((a,p)=>a+p.qty,0);
+   const con=S.c.filter(c=>c.date==d&&c.mat==mat&&c.unit==unit).reduce((a,c)=>a+c.qty,0);
+   const o={date:d,mat,unit,open:run,add,tot:run+add,con,close:run+add-con};
+   run=o.close;m[k+'|'+d]=o;rows.push(o)});
+ });
+ rows.sort((a,b)=>a.date.localeCompare(b.date)||a.mat.localeCompare(b.mat));
+ return{m,rows};
+}
+function filtered(){
+ const i=$('fi').value,p=$('fp').value.trim().toLowerCase(),t=$('ft').value.trim().toLowerCase(),a=$('ff').value,b=$('fo').value;
+ return S.p.filter(x=>(!i||x.mat==i)&&(!p||x.sup.toLowerCase().includes(p))&&(!t||x.truck.toLowerCase().includes(t))&&(!a||x.date>=a)&&(!b||x.date<=b))
+  .sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);
+}
+const pRows=(list,st)=>list.map((p,i)=>{const s=st.m[p.mat+'|'+p.unit+'|'+p.date]||{};return{p,i:i+1,s}});
+let delId=null;
+function syncMats(){let ch=false;[...S.p,...S.c].forEach(x=>{if(x.mat&&!MATS[x.mat]){MATS[x.mat]=[x.unit||'nos'];ch=true}});if(ch)refreshMats()}
+function render(){
+ syncMats();
+ const st=stock(),list=filtered(),R=pRows(list,st);
+ const sup=[...new Set(S.p.map(p=>p.sup))];$('sl').innerHTML=sup.map(s=>`<option value="${esc(s)}">`).join('');
+ let h='<thead><tr><th>S.No.</th><th>Date</th><th>Type of material</th><th>Supplier</th><th>Slip no.</th><th>Truck no.</th><th class=n>Qty</th><th class=n>Rate</th><th>Unit</th><th class=n>Amount</th><th>Entered by</th><th>Checked by</th><th>Action</th></tr></thead><tbody>';
+ let tot=0;
+ R.forEach(({p,i,s})=>{tot+=p.qty*p.rate;h+=`<tr><td>${i}</td><td>${dmy(p.date)}</td><td>${esc(p.mat)}</td><td>${esc(p.sup)}</td><td>${esc(p.slip)}</td><td>${esc(p.truck)}</td><td class=n>${f2(p.qty)}</td><td class=n>${f2(p.rate)}</td><td>${p.unit}</td><td class=n>${f2(p.qty*p.rate)}</td><td>${who(p.by)}</td><td>${chk('p',p)}</td><td><button class="b sm" data-e="${p.id}">Edit</button><button class="b r sm" data-d="${p.id}">${delId==='p'+p.id?'Sure?':'Delete'}</button></td></tr>`});
+ const gm={};R.forEach(({p})=>{const k=p.mat+'|'+p.unit;(gm[k]??={q:0,a:0});gm[k].q+=p.qty;gm[k].a+=p.qty*p.rate});const one=Object.keys(gm).length==1;
+ $('sm').innerHTML=R.length?'<div class=chips>'+Object.keys(gm).sort().map(k=>{const [m,u]=k.split('|');return `<div class=chip><span>${esc(m)}</span><b>${f2(gm[k].q)} ${u}</b><span>₹${f2(gm[k].a)}</span></div>`}).join('')+`<div class=chip><span>Total amount · ${R.length} entries</span><b>₹${f2(tot)}</b></div></div>`:'<span class=msg>No entries for this selection</span>';
+ h+=R.length?`</tbody><tfoot><tr><td colspan=6>Total (${R.length} entries)</td><td class=n>${one?f2(Object.values(gm)[0].q):'–'}</td><td colspan=2>${one?Object.keys(gm)[0].split('|')[1]:'see boxes above'}</td><td class=n>${f2(tot)}</td><td colspan=3></td></tr></tfoot>`:'</tbody><tr><td colspan=13>No entries</td></tr>';
+ $('pt1').innerHTML=h;
+ let c='<thead><tr><th>S.No.</th><th>Date</th><th>Material</th><th class=n>Consumption</th><th>Unit</th><th>Remark</th><th>Entered by</th><th>Checked by</th><th>Action</th></tr></thead><tbody>';
+ [...S.c].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id).forEach((x,i)=>{c+=`<tr><td>${i+1}</td><td>${dmy(x.date)}</td><td>${esc(x.mat)}</td><td class=n>${f2(x.qty)}</td><td>${x.unit}</td><td>${esc(x.rem)}</td><td>${who(x.by)}</td><td>${chk('c',x)}</td><td><button class="b sm" data-ce="${x.id}">Edit</button><button class="b r sm" data-cd="${x.id}">${delId==='c'+x.id?'Sure?':'Delete'}</button></td></tr>`});
+ $('ct').innerHTML=c+'</tbody>';
+ let s='<thead><tr><th>Date</th><th>Material</th><th>Unit</th><th class=n>Opening</th><th class=n>Addition</th><th class=n>Total</th><th class=n>Consumption</th><th class=n>Closing</th></tr></thead><tbody>';
+ [...st.rows].reverse().forEach(r=>{s+=`<tr><td>${dmy(r.date)}</td><td>${esc(r.mat)}</td><td>${r.unit}</td><td class=n>${f2(r.open)}</td><td class=n>${f2(r.add)}</td><td class=n>${f2(r.tot)}</td><td class=n>${f2(r.con)}</td><td class=n><b>${f2(r.close)}</b></td></tr>`});
+ $('st').innerHTML=s+'</tbody>';
+ $('it').innerHTML=itemRows(st).h;fillNames();
+ }
+function itemRows(){const ks=new Set();Object.keys(MATS).forEach(m=>ks.add(m+'|'+MATS[m][0]));[...S.p,...S.c].forEach(x=>ks.add(x.mat+'|'+x.unit));Object.keys(S.o).forEach(k=>ks.add(k));
+ const L=[...ks].map(k=>{const [m,u]=k.split('|');const op=+S.o[k]||0,ad=S.p.filter(x=>x.mat==m&&x.unit==u).reduce((a,x)=>a+x.qty,0),co=S.c.filter(x=>x.mat==m&&x.unit==u).reduce((a,x)=>a+x.qty,0);return{'Item':m,'Unit':u,'Opening Stock':op,'Addition':ad,'Consumption':co,'Closing Stock':op+ad-co}});
+ let h='<thead><tr><th>Item</th><th>Unit</th><th class=n>Opening Stock</th><th class=n>Addition</th><th class=n>Consumption</th><th class=n>Closing Stock</th></tr></thead><tbody>';
+ L.forEach(x=>{h+=`<tr><td>${esc(x.Item)}</td><td>${x.Unit}</td><td class=n>${f2(x['Opening Stock'])}</td><td class=n>${f2(x.Addition)}</td><td class=n>${f2(x.Consumption)}</td><td class=n><b>${f2(x['Closing Stock'])}</b></td></tr>`});
+ return{L,h:h+'</tbody>'}}
+function buildOs(){const ks=new Set();Object.keys(MATS).forEach(m=>ks.add(m+'|'+MATS[m][0]));[...S.p,...S.c].forEach(x=>ks.add(x.mat+'|'+x.unit));Object.keys(S.o).forEach(k=>ks.add(k));
+ let o='';ks.forEach(k=>{const [m,u]=k.split('|');o+=`<div><label>${esc(m)} (${u})</label><input type=number step=any inputmode=decimal data-o="${k}" value="${S.o[k]||''}"></div>`});$('os').innerHTML=o}
+['fi','fp','ft','ff','fo'].forEach(i=>$(i).oninput=render);
+$('fc').onclick=()=>{['fi','fp','ft','ff','fo'].forEach(i=>$(i).value='');render()};
+$('os').onchange=e=>{const k=e.target.dataset.o;if(k){S.o[k]=+e.target.value||0;setOpen();render()}};
+
+const rid=()=>Date.now()*1000+Math.floor(Math.random()*1000),COL={p:'purchases',c:'consumption'};
+const dbErr=e=>{$('sync').textContent='⚠ Not saved: '+(e&&e.code=='invalid_argument'?'you have view-only access – ask the owner for Contributor/Editor access':(e&&e.code||'error'))};
+function put(k,o){if(DB)return DB.collection(COL[k]).doc(String(o.id)).set(o).catch(dbErr);const a=S[k],i=a.findIndex(x=>x.id==o.id);i<0?a.push(o):a[i]=o;save();render();return Promise.resolve()}
+function del(k,id){if(DB)return DB.collection(COL[k]).doc(String(id)).delete().catch(dbErr);S[k]=S[k].filter(x=>x.id!=id);save();render();return Promise.resolve()}
+function setOpen(){if(DB)DB.doc('settings/opening').set({o:S.o}).catch(dbErr);else save()}
+let U=null,ME='local';
+const who=i=>i?`<span data-u="${i}"></span>`:'–';
+const chk=(k,x)=>x.chk?`<span data-u="${x.chk}"></span> <button class="b s sm" data-uk="${k}|${x.id}">Undo</button>`:`<button class="b sm" data-ck="${k}|${x.id}">✔ Check</button>`;
+async function nm(ids){const o={};if(U&&ids.length){try{const ps=await U.profiles(ids);ids.forEach(i=>o[i]=(ps[i]&&ps[i].name)||'Someone')}catch(e){}}return o}
+async function fillNames(){const els=[...document.querySelectorAll('[data-u]')];const ids=[...new Set(els.map(e=>e.dataset.u).filter(i=>i&&i!='local'))];const o=await nm(ids);els.forEach(e=>{const i=e.dataset.u;e.textContent=i=='local'?'This device':(o[i]||'Someone')})}
+function refreshMats(){const a=$('pm').value,b=$('cm').value,c=$('fi').value,k=Object.keys(MATS);opts($('pm'),k);opts($('cm'),k);opts($('fi'),k,1);if(MATS[a])$('pm').value=a;if(MATS[b])$('cm').value=b;if(MATS[c]||c==='')$('fi').value=c}
+opts($('nmu'),UNITS);
+$('nm').onclick=()=>{$('nmp').hidden=!$('nmp').hidden};
+$('nms').onclick=()=>{const n=$('nmn').value.trim().replace(/\s+/g,' '),u=$('nmu').value;
+ if(!n){$('pmsg').textContent='Enter material name.';return}
+ if(Object.keys(MATS).some(k=>k.toLowerCase()==n.toLowerCase())){$('pmsg').textContent='Already in the list.';return}
+ MATS[n]=[u];refreshMats();$('pm').value=n;units('pm','pu');
+ const C={};Object.keys(MATS).forEach(k=>{if(!BASE.includes(k))C[k]=MATS[k][0]});
+ if(DB)DB.doc('settings/materials').set({c:C}).catch(dbErr);else{try{localStorage.setItem('kmp_mats',JSON.stringify(C))}catch(e){}}
+ $('nmn').value='';$('nmp').hidden=true;$('pmsg').textContent=n+' added ✔';buildOs();render()};
+let pe=null,ce=null;
+$('psv').onclick=()=>{
+ const o={date:$('pd').value,mat:$('pm').value,unit:$('pu').value,sup:$('ps').value.trim(),slip:$('pl').value.trim(),truck:$('pt').value.trim().toUpperCase(),qty:+$('pq').value,rate:+$('pr').value||0};
+ if(!o.date||!o.sup||!(o.qty>0)){$('pmsg').textContent='Enter date, supplier and quantity.';return}
+ o.id=pe||rid();o.by=pe?((S.p.find(x=>x.id==pe)||{}).by||ME):ME;put('p',o);pe=null;$('ph').textContent='New Purchase Entry';$('psv').textContent='Add Entry';$('pcn').hidden=true;
+ ['ps','pl','pt','pq','pr','pa'].forEach(i=>$(i).value='');$('pmsg').textContent='Saved ✔';render();
+};
+$('pcn').onclick=()=>{pe=null;$('ph').textContent='New Purchase Entry';$('psv').textContent='Add Entry';$('pcn').hidden=true;['ps','pl','pt','pq','pr','pa'].forEach(i=>$(i).value='')};
+$('csv').onclick=()=>{
+ const o={date:$('cd').value,mat:$('cm').value,unit:$('cu').value,qty:+$('cq').value,rem:$('cr').value.trim()};
+ if(!o.date||!(o.qty>0)){$('cmsg').textContent='Enter date and quantity.';return}
+ o.id=ce||rid();o.by=ce?((S.c.find(x=>x.id==ce)||{}).by||ME):ME;put('c',o);ce=null;$('ch').textContent='New Consumption Entry';$('csv').textContent='Add Consumption';$('ccn').hidden=true;
+ $('cq').value=$('cr').value='';$('cmsg').textContent='Saved ✔';render();
+};
+$('ccn').onclick=()=>{ce=null;$('ch').textContent='New Consumption Entry';$('csv').textContent='Add Consumption';$('ccn').hidden=true;$('cq').value=$('cr').value=''};
+document.body.addEventListener('click',e=>{
+ const d=e.target.dataset;if(!d)return;
+ if(d.ck||d.uk){const [k,id]=(d.ck||d.uk).split('|'),x=S[k].find(y=>y.id==id);if(x){if(d.ck){if(DB&&x.by&&x.by==ME){$('sync').textContent='⚠ Checked by must be a different person from who entered it';return}put(k,{...x,chk:ME,chkAt:Date.now()})}else{const y={...x};delete y.chk;delete y.chkAt;put(k,y)}}return}
+ if(d.e){const p=S.p.find(x=>x.id==d.e);pe=p.id;$('pd').value=p.date;$('pm').value=p.mat;units('pm','pu');$('pu').value=p.unit;$('ps').value=p.sup;$('pl').value=p.slip;$('pt').value=p.truck;$('pq').value=p.qty;$('pr').value=p.rate;calc();
+  $('ph').textContent='Edit Entry';$('psv').textContent='Update Entry';$('pcn').hidden=false;scrollTo(0,0)}
+ if(d.ce){const c=S.c.find(x=>x.id==d.ce);ce=c.id;$('cd').value=c.date;$('cm').value=c.mat;units('cm','cu');$('cu').value=c.unit;$('cq').value=c.qty;$('cr').value=c.rem;
+  $('ch').textContent='Edit Consumption';$('csv').textContent='Update';$('ccn').hidden=false;scrollTo(0,0)}
+ if(d.d){if(delId==='p'+d.d){del('p',d.d);delId=null}else delId='p'+d.d;render()}
+ if(d.cd){if(delId==='c'+d.cd){del('c',d.cd);delId=null}else delId='c'+d.cd;render()}
+});
+async function exportXl(){
+ const ids=[...new Set([...S.p,...S.c].flatMap(x=>[x.by,x.chk]).filter(i=>i&&i!='local'))];const NM=await nm(ids);const wn=i=>!i?'':i=='local'?'This device':(NM[i]||'Someone');
+ const st=stock(),R=pRows(filtered(),st);
+ const P=R.map(({p,i,s})=>({'S.No.':i,'Date':dmy(p.date),'Type of Material':p.mat,"Supplier's Name":p.sup,'Slip No.':p.slip,'Truck No.':p.truck,'Quantity':p.qty,'Rate':p.rate,'Unit':p.unit,'Amount':p.qty*p.rate,'Entered By':wn(p.by),'Checked By':wn(p.chk)}));
+ const C=[...S.c].sort((a,b)=>a.date.localeCompare(b.date)).map((c,i)=>({'S.No.':i+1,'Date':dmy(c.date),'Material':c.mat,'Consumption':c.qty,'Unit':c.unit,'Remark':c.rem,'Entered By':wn(c.by),'Checked By':wn(c.chk)}));
+ const K=st.rows.map(r=>({'Date':dmy(r.date),'Material':r.mat,'Unit':r.unit,'Opening Stock':r.open,'Addition':r.add,'Total':r.tot,'Consumption':r.con,'Closing Stock':r.close}));
+ const wb=XLSX.utils.book_new();
+ [['Purchase',P],['Consumption',C],['Item Closing Stock',itemRows().L],['Daily Stock',K]].forEach(([n,d])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.length?d:[{}]),n));
+ const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+ const msg=t=>{$('xm').textContent=t};
+ try{const dl=await claude.use('downloads');if(!dl){msg('Download not available here.');return}
+  await dl.save({filename:'KMP_Purchase_'+today()+'.xlsx',data:new Blob([buf])});msg('Saved ✔ – share the file on WhatsApp/Email')}
+ catch(e){msg(e&&e.code=='declined'?'Cancelled.':'Could not save: '+(e&&e.code||'error'))}
+}
+$('x1').onclick=$('x2').onclick=exportXl;
+render();
+(async()=>{try{DB=await claude.use('db')}catch(e){DB=null}
+ if(!DB){$('sync').textContent='📴 This device only';return}
+ try{U=await claude.use('user');if(U)ME=(await U.id())||'local'}catch(e){}
+ $('sync').textContent='🟢 Shared · live';
+ DB.collection('purchases').onSnapshot(q=>{S.p=q.docs.map(d=>d.data());render()},dbErr);
+ DB.collection('consumption').onSnapshot(q=>{S.c=q.docs.map(d=>d.data());render()},dbErr);
+ DB.doc('settings/materials').onSnapshot(q=>{const c=(q.exists&&q.data().c)||{};Object.keys(c).forEach(k=>{if(!MATS[k])MATS[k]=[c[k]]});refreshMats();if(!$('os').contains(document.activeElement))buildOs();render()},dbErr);
+ DB.doc('settings/opening').onSnapshot(q=>{S.o=(q.exists&&q.data().o)||{};if(!$('v2').hidden&&!$('os').contains(document.activeElement))buildOs();render()},dbErr);
+ let done=false;try{done=localStorage.getItem('kmp_imported')=='1'}catch(e){}
+ if(!done&&(LOCAL.p.length||LOCAL.c.length))$('imp').hidden=false;
+})();
+$('imp').onclick=async()=>{if(!DB)return;$('imp').disabled=true;for(const x of LOCAL.p)await put('p',{...x,by:ME});for(const x of LOCAL.c)await put('c',{...x,by:ME});
+ if(Object.keys(LOCAL.o).length&&!Object.keys(S.o).length){S.o=LOCAL.o;setOpen()}
+ try{localStorage.setItem('kmp_imported','1')}catch(e){}$('imp').hidden=true;$('sync').textContent='🟢 Shared · old entries imported'};
+</script></body></html>
