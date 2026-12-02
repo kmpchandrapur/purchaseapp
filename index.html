@@ -65,7 +65,7 @@ td.n,th.n{text-align:right}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{bord
 </section>
 <section id="v2" hidden>
 <div class="card"><h3>Opening Stock (start of records)</h3><div class="g" id="os"></div></div>
-<div class="card"><div class="row" style="margin:0"><button class="b" id="x2">⬇ Download Excel</button><button class="b s" id="imp" hidden>Import old entries from this device</button><span class="msg">Closing stock = Opening + Addition − Consumption. Next day opening = previous closing.</span></div></div>
+<div class="card"><div class="row" style="margin:0"><button class="b" id="x2">⬇ Download Excel</button><button class="b s" id="backup">⬇ Backup JSON</button><button class="b s" id="imp" hidden>Import old entries from this device</button><span class="msg" id="backupMsg">Closing stock = Opening + Addition − Consumption. Next day opening = previous closing.</span></div></div>
 <div class="card w"><h3>Item-wise Closing Stock (total quantity)</h3><table id="it"></table></div>
 <div class="card w"><h3>Day-wise Stock Register</h3><table id="st"></table></div>
 </section>
@@ -206,6 +206,13 @@ async function exportXl(){
  catch(e){msg(e&&e.code=='declined'?'Cancelled.':'Could not save: '+(e&&e.code||'error'))}
 }
 $('x1').onclick=$('x2').onclick=exportXl;
+$('backup').onclick=()=>{
+ const materials={};Object.keys(MATS).forEach(k=>{if(!BASE.includes(k))materials[k]=MATS[k][0]});
+ const data={format:'kmp-purchase-backup',version:1,data:{p:S.p,c:S.c,o:S.o,materials}};
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.href=url;a.download='KMP_Purchase_backup_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupMsg').textContent='JSON backup downloaded.';
+};
 render();
 (async()=>{try{DB=await claude.use('db')}catch(e){DB=null}
  if(!DB){$('sync').textContent='📴 This device only';return}
